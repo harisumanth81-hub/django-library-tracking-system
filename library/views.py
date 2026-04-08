@@ -52,3 +52,28 @@ class MemberViewSet(viewsets.ModelViewSet):
 class LoanViewSet(viewsets.ModelViewSet):
     queryset = Loan.objects.all()
     serializer_class = LoanSerializer
+    
+    @action(detail=True, methods =['post'])
+    def extended_due_date(self, request,pk=None):
+        loan = self.get_object()
+        if loan.is_returned:
+            return Response(
+                {'error': 'Cannot extend due date for returned loans.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        new_due_date = request.data.get('new_due_date')
+        
+        if not new_due_date:
+            return Response(
+                {'error': 'new_due_date is required.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+            
+        loan.due_date = new_due_date
+        loan.save()
+        
+        return Response(
+            {'status': 'Due date extended successfully'},
+            status=status.HTTP_200_OK
+        )
